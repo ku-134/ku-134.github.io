@@ -135,6 +135,36 @@
   .msgcard b{color:#ffd166}
   .again{margin-top:16px;background:transparent;color:#7ef7a0;border:1px solid rgba(126,247,160,.5);box-shadow:none;font-size:13px;padding:10px 18px}
   .share{margin-top:10px;background:transparent;color:#9dcfb0;border:1px dashed rgba(126,247,160,.4);box-shadow:none;font-size:13px;padding:10px 18px}
+  /* ---------- 6.5 祝福宇宙 ---------- */
+  #sS{overflow:hidden}
+  #bless{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+  .ring-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    perspective:760px;pointer-events:none;opacity:.5;z-index:1}
+  .ring{position:relative;width:0;height:0;transform-style:preserve-3d;animation:spinRing 20s linear infinite}
+  .ring span{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:700;
+    text-shadow:0 0 12px currentColor;will-change:transform}
+  @keyframes spinRing{to{transform:rotateY(360deg)}}
+  #rain{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+  .drop{position:absolute;top:-42px;font-weight:900;white-space:nowrap;
+    animation-name:fall;animation-timing-function:linear;animation-fill-mode:forwards;
+    text-shadow:0 0 10px currentColor;opacity:.85}
+  @keyframes fall{to{transform:translateY(112vh) rotate(12deg);opacity:.15}}
+  .glitch{position:absolute;left:0;right:0;bottom:132px;text-align:center;z-index:3;
+    font-size:clamp(20px,6.4vw,36px);font-weight:900;color:#fff;letter-spacing:.08em;
+    animation:gshake 3.2s infinite}
+  .glitch::before,.glitch::after{content:attr(data-text);position:absolute;left:0;top:0;width:100%}
+  .glitch::before{color:#ff2f92;clip-path:inset(0 0 52% 0);animation:gl1 2.6s infinite steps(2,end)}
+  .glitch::after{color:#4cc9f0;clip-path:inset(48% 0 0 0);animation:gl2 3.1s infinite steps(2,end)}
+  @keyframes gl1{0%,90%{transform:translate(0,0);opacity:0}92%{transform:translate(-4px,-2px);opacity:.9}96%{transform:translate(4px,1px);opacity:.9}100%{opacity:0}}
+  @keyframes gl2{0%,88%{transform:translate(0,0);opacity:0}90%{transform:translate(4px,2px);opacity:.9}95%{transform:translate(-3px,-1px);opacity:.9}100%{opacity:0}}
+  @keyframes gshake{0%,96%,100%{transform:translate(0,0)}97%{transform:translate(-2px,1px)}98%{transform:translate(2px,-1px)}}
+  .marquee{position:absolute;left:0;right:0;bottom:86px;overflow:hidden;z-index:3;
+    border-top:1px solid rgba(126,247,160,.18);border-bottom:1px solid rgba(126,247,160,.18);
+    background:rgba(5,7,10,.35);padding:6px 0}
+  .mline{display:inline-block;white-space:nowrap;font-size:12px;color:#8ef2b4;letter-spacing:.18em;
+    animation:marq 22s linear infinite}
+  @keyframes marq{to{transform:translateX(-50%)}}
+  #btnS{position:absolute;bottom:24px;z-index:4;padding:12px 24px;font-size:14px}
   .hidden{display:none!important}
 </style>
 </head>
@@ -216,9 +246,19 @@
   <div class="easter" id="easter">其实吧……这个网站，是有人盯着屏幕一晚上做出来的。</div>
 </section>
 
+<!-- 6.5 祝福宇宙 -->
+<section class="scene" id="sS">
+  <canvas id="bless"></canvas>
+  <div class="ring-wrap"><div class="ring" id="ring"></div></div>
+  <div id="rain"></div>
+  <div class="glitch" id="glitch" data-text="HAPPY BIRTHDAY">HAPPY BIRTHDAY</div>
+  <div class="marquee"><div class="mline" id="mline"></div></div>
+  <button id="btnS">够了吗，去看蛋糕</button>
+</section>
+
 <!-- 7 蛋糕 -->
 <section class="scene" id="sH">
-  <div class="hint" id="hint">对着火苗吹一口气，或者直接点它</div>
+  <div class="hint" id="hint">点一下火苗，就算吹过了</div>
   <div class="cake">
     <div class="layer l1"></div>
     <div class="layer l2"></div>
@@ -232,7 +272,7 @@
     <div>鬼也整完了，说点正经的。</div>
     <div style="margin-top:8px">生日快乐，<b>吴伟楠</b>。</div>
     <div style="margin-top:8px">愿你今年的卷子都顺手，想做的事都不被拦着，<br>也愿你在以后的日子里，偶尔也能被人好好照顾一下。</div>
-    <div style="margin-top:10px;opacity:.7">—— 来自一个偷偷做了这个网站的傻子</div>
+    <div style="margin-top:10px;opacity:.7">𝓚𝓾𝓴𝓾𝔃</div>
   </div>
   <button class="again hidden" id="again">再看一次</button>
   <button class="share hidden" id="share">把链接发给别的同学</button>
@@ -537,8 +577,12 @@
   }
   $('#btnG').addEventListener('click', function(){
     clearInterval(flyTimer); fly.innerHTML = '';
+    show('#sS');
+    startSpectacle();
+  });
+  $('#btnS').addEventListener('click', function(){
+    stopSpectacle();
     show('#sH');
-    startMic();
     setTimeout(melody, 260);
   });
 
@@ -551,6 +595,146 @@
   neonName.addEventListener('touchend', pressEnd);
   neonName.addEventListener('mousedown', pressStart);
   neonName.addEventListener('mouseup', pressEnd);
+
+  /* ---------- 6.5 祝福宇宙 ---------- */
+  var bcv = $('#bless'), bctx = bcv.getContext('2d');
+  var bParts = [], bW = 0, bH = 0, bRaf = 0, bRunning = false, bIdx = 0;
+  var bTimer = null, gTimer = null, rainTimer = null;
+  var phrases = ['生日快乐', '吴伟楠', '12 · 16'];
+  var ringWords = ['生日快乐', '12·16', 'HAPPY', '楠哥', '🎂', 'おめでとう', '생일 축하', 'KUKUZ', '天天开心'];
+  var rainWords = ['生日快乐', '愿你被偏爱', '12·16', '又长一岁', '永远少年', '愿望成真', '不卷了', '一切顺利', '笑口常开', '考试全过', '暴富', '长高', '楠哥牛', '🎂', '🎉', 'おめでとう'];
+  var glWords = ['HAPPY BIRTHDAY', '12 · 16', '生日快乐', 'お誕生日おめでとう', '생일 축하해', 'WU WEI NAN'];
+
+  function fitBless(){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    bW = bcv.clientWidth; bH = bcv.clientHeight;
+    bcv.width = bW * dpr; bcv.height = bH * dpr;
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function sampleText(text){
+    var off = document.createElement('canvas');
+    var ow = Math.max(240, Math.floor(bW)), oh = Math.max(160, Math.floor(bH * .5));
+    off.width = ow; off.height = oh;
+    var o = off.getContext('2d');
+    var size = Math.min(ow / (text.length * 1.06), oh * .82);
+    o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
+    o.font = '900 ' + size + 'px system-ui,"PingFang SC",sans-serif';
+    o.fillText(text, ow / 2, oh / 2);
+    var pts = [];
+    try{
+      var data = o.getImageData(0, 0, ow, oh).data;
+      var step = 4;
+      for (var y = 0; y < oh; y += step){
+        for (var x = 0; x < ow; x += step){
+          if (data[(y * ow + x) * 4 + 3] > 128){
+            pts.push({ x: x - ow / 2 + bW / 2, y: y - oh / 2 + bH / 2 - bH * .06 });
+          }
+        }
+      }
+    }catch(e){ return []; }
+    return pts;
+  }
+
+  function setPhrase(text){
+    var pts = sampleText(text);
+    if (!pts.length) return;
+    var max = 2200;
+    if (pts.length > max){
+      var k = Math.ceil(pts.length / max), f = [];
+      for (var i = 0; i < pts.length; i += k) f.push(pts[i]);
+      pts = f;
+    }
+    for (var i2 = pts.length - 1; i2 > 0; i2--){
+      var j = (Math.random() * (i2 + 1)) | 0, t = pts[i2]; pts[i2] = pts[j]; pts[j] = t;
+    }
+    while (bParts.length < pts.length){
+      bParts.push({
+        x: bW / 2 + (Math.random() - .5) * bW, y: bH / 2 + (Math.random() - .5) * bH,
+        vx: 0, vy: 0, tx: 0, ty: 0, c: colors[(Math.random() * colors.length) | 0]
+      });
+    }
+    if (bParts.length > pts.length) bParts.length = pts.length;
+    for (var i3 = 0; i3 < bParts.length; i3++){
+      bParts[i3].tx = pts[i3].x; bParts[i3].ty = pts[i3].y;
+      bParts[i3].vx += (Math.random() - .5) * 6;
+      bParts[i3].vy += (Math.random() - .5) * 6;
+    }
+  }
+
+  function blessTick(){
+    bctx.clearRect(0, 0, bW, bH);
+    bctx.globalAlpha = .92;
+    for (var i = 0; i < bParts.length; i++){
+      var p = bParts[i];
+      p.vx = p.vx * .84 + (p.tx - p.x) * .05;
+      p.vy = p.vy * .84 + (p.ty - p.y) * .05;
+      p.x += p.vx; p.y += p.vy;
+      bctx.fillStyle = p.c;
+      bctx.fillRect(p.x, p.y, 2.4, 2.4);
+    }
+    bctx.globalAlpha = 1;
+    if (bRunning) bRaf = requestAnimationFrame(blessTick);
+  }
+
+  function buildRing(){
+    var ring = $('#ring'); ring.innerHTML = '';
+    var R = Math.min(155, Math.max(88, bW * .3));
+    for (var i = 0; i < ringWords.length; i++){
+      var s = document.createElement('span');
+      s.textContent = ringWords[i];
+      s.style.color = colors[i % colors.length];
+      s.style.transform = 'translate(-50%,-50%) rotateY(' + (i * (360 / ringWords.length)) + 'deg) translateZ(' + R + 'px)';
+      ring.appendChild(s);
+    }
+  }
+
+  function startRain(){
+    var box = $('#rain'); box.innerHTML = '';
+    clearInterval(rainTimer);
+    rainTimer = setInterval(function(){
+      if (!bRunning) return;
+      var s = document.createElement('div');
+      s.className = 'drop';
+      s.textContent = rainWords[(Math.random() * rainWords.length) | 0];
+      s.style.left = (Math.random() * 88) + '%';
+      s.style.fontSize = (12 + Math.random() * 18) + 'px';
+      s.style.color = colors[(Math.random() * colors.length) | 0];
+      s.style.animationDuration = (4 + Math.random() * 3.5) + 's';
+      box.appendChild(s);
+      setTimeout(function(){ if (s.parentNode) s.parentNode.removeChild(s); }, 8000);
+    }, 210);
+  }
+
+  function startSpectacle(){
+    fitBless();
+    bParts = []; bRunning = true; bIdx = 0;
+    buildRing(); startRain();
+    setPhrase(phrases[0]);
+    blessTick();
+    clearInterval(bTimer);
+    bTimer = setInterval(function(){
+      bIdx = (bIdx + 1) % phrases.length;
+      setPhrase(phrases[bIdx]);
+      beep(720, .07, 'sine', .06);
+    }, 3400);
+    clearInterval(gTimer);
+    gTimer = setInterval(function(){
+      var t = glWords[(Math.random() * glWords.length) | 0];
+      var g = $('#glitch'); g.textContent = t; g.setAttribute('data-text', t);
+    }, 2300);
+    var unit = '　★　生日快乐　★　12·16　★　吴伟楠　★　おめでとう　★　생일 축하해　★　祝你所有愿望都被听见　★　';
+    $('#mline').textContent = unit + unit;
+    beep(523, .1, 'triangle', .08); beep(659, .1, 'triangle', .08, .1); beep(784, .16, 'triangle', .08, .2);
+  }
+
+  function stopSpectacle(){
+    bRunning = false;
+    if (bRaf) cancelAnimationFrame(bRaf);
+    clearInterval(bTimer); clearInterval(gTimer); clearInterval(rainTimer);
+    try{ bctx.clearRect(0, 0, bW, bH); }catch(e){}
+    var box = $('#rain'); if (box) box.innerHTML = '';
+  }
 
   /* ---------- 7 蛋糕 ---------- */
   var blown = false, flame = $('#flame'), card = $('#card'), again = $('#again'), share = $('#share'), hint = $('#hint');
@@ -577,23 +761,6 @@
   }
   flame.addEventListener('click', blow);
 
-  function startMic(){
-    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return;
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
-      var C = window.AudioContext || window.webkitAudioContext;
-      if (!C) return;
-      var c = new C(), src = c.createMediaStreamSource(stream), an = c.createAnalyser();
-      an.fftSize = 512; src.connect(an);
-      var buf = new Uint8Array(an.frequencyBinCount);
-      (function loop(){
-        an.getByteFrequencyData(buf);
-        var sum = 0;
-        for (var i = 0; i < buf.length; i++) sum += buf[i];
-        if (sum / buf.length > 75 && !blown && $('#sH').classList.contains('active')) blow();
-        requestAnimationFrame(loop);
-      })();
-    }).catch(function(){});
-  }
 
   share.addEventListener('click', function(){
     var url = location.href;
@@ -611,12 +778,13 @@
     flame.classList.remove('out');
     card.classList.add('hidden'); again.classList.add('hidden'); share.classList.add('hidden');
     share.textContent = '把链接发给别的同学';
-    hint.textContent = '对着火苗吹一口气，或者直接点它';
+    hint.textContent = '点一下火苗，就算吹过了';
     easter.classList.remove('on');
     wins.innerHTML = ''; di = 0; tries = 0; whoChosen = false;
     btnB.style.display = ''; btnB.style.transform = 'none';
     tipB.textContent = '先点一下，声音才敢出来';
     tipC.textContent = ''; qopts.innerHTML = '';
+    stopSpectacle();
     show('#sA');
     startLoader();
   });

@@ -192,6 +192,27 @@
     background:rgba(5,7,10,.85);border:1px solid rgba(126,247,160,.4);border-radius:10px;
     padding:8px 14px;font-size:12px;color:#c9ffdd;z-index:30;animation:in .25s forwards;opacity:0;
   }
+  /* ---------- 4 充能层 ---------- */
+  #ebg{position:absolute;inset:0;z-index:1;overflow:hidden}
+  .nm{position:absolute;font-size:10.5px;line-height:1;white-space:nowrap;pointer-events:none;
+    color:rgba(126,247,160,.26);
+    transition:left .9s cubic-bezier(.2,.72,.2,1),top .9s cubic-bezier(.2,.72,.2,1),
+      color .45s,text-shadow .45s,font-size .45s,opacity .6s}
+  .nm.lit{color:#c9ffdd;font-size:11.5px;text-shadow:0 0 8px #35ff8b}
+  .nm.pop{color:#fff;font-size:13px;text-shadow:0 0 12px #35ff8b,0 0 22px #ff2f92}
+  .ecenter{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+  /* 会平移的拦截按钮 */
+  #btnB{position:absolute;left:50%;top:68%;transform:translate(-50%,-50%);
+    transition:left .62s cubic-bezier(.34,1.42,.64,1),top .62s cubic-bezier(.34,1.42,.64,1);
+    animation:btnBreath 3s ease-in-out infinite}
+  @keyframes btnBreath{0%,100%{box-shadow:0 0 16px rgba(53,255,139,.35)}50%{box-shadow:0 0 40px 6px rgba(53,255,139,.7)}}
+  #btnB.jump{animation:btnJump .5s ease-out,btnBreath 3s ease-in-out infinite}
+  @keyframes btnJump{
+    0%{transform:translate(-50%,-50%) scale(1)}
+    35%{transform:translate(-50%,-50%) scale(.84)}
+    70%{transform:translate(-50%,-50%) scale(1.06)}
+    100%{transform:translate(-50%,-50%) scale(1)}
+  }
   .hidden{display:none!important}
 </style>
 </head>
@@ -243,24 +264,16 @@
   <div id="wins"></div>
 </section>
 
-<!-- 4 集体充能 -->
+<!-- 4 集体充能 · 全班点名 -->
 <section class="scene" id="sE">
-  <div class="term" style="max-width:440px;text-align:center">
-    <div class="line" style="animation-delay:.1s">&gt; 启动全班祝福充能</div>
-  </div>
-  <div class="ebar"><div class="efill" id="efill"></div></div>
-  <div class="enum" id="enum">0 / 100</div>
-  <div class="tip" id="tipE" style="margin-top:14px">每点一下，替一个人把祝福塞进去</div>
-  <button id="btnE">贡献一份祝福</button>
-</section>
-
-<!-- 5 问答 -->
-<section class="scene" id="sF">
-  <div class="qcard">
-    <div class="qnum" id="qnum">01 / 03</div>
-    <div class="qtext" id="qtext"></div>
-    <div id="qopts"></div>
-    <div class="qfb" id="qfb"></div>
+  <div id="ebg"></div>
+  <div class="ecenter">
+    <div class="nbig" id="nbig">高一 16 班</div>
+    <div class="nsmall" id="ncount">已到 0 / 0</div>
+    <div class="ebar"><div class="efill" id="efill"></div></div>
+    <div class="enum" id="enum">0 / 100</div>
+    <div class="tip" id="tipE" style="margin-top:6px">每点一下，替一个人把祝福塞进去</div>
+    <button id="btnE">贡献一份祝福</button>
   </div>
 </section>
 
@@ -280,18 +293,7 @@
   <div id="rain"></div>
   <div class="glitch" id="glitch" data-text="HAPPY BIRTHDAY">HAPPY BIRTHDAY</div>
   <div class="marquee"><div class="mline" id="mline"></div></div>
-  <button id="btnS">下一站：全班点名</button>
-</section>
-
-<!-- 6.8 班级点名 -->
-<section class="scene" id="sN">
-  <div id="web"></div>
-  <div class="ncenter" id="ncenter">
-    <div class="nbig" id="nbig">高一 16 班</div>
-    <div class="nsmall" id="ncount">已到 0 / 0</div>
-  </div>
-  <button id="btnAll">替我全点完</button>
-  <button id="btnN" class="hidden">去看蛋糕</button>
+  <button id="btnS">去看蛋糕</button>
 </section>
 
 <!-- 7 蛋糕 -->
@@ -446,10 +448,18 @@
     tries++;
     if (tries < 3){
       tipB.textContent = tips[tries - 1] || '拦截失败';
-      btnB.style.transform = 'translate(' + ((Math.random() - .5) * 90) + 'px,' + ((Math.random() - .5) * 120) + 'px)';
+      btnB.style.left = (12 + Math.random() * 70) + '%';
+      btnB.style.top = (46 + Math.random() * 32) + '%';
+      btnB.classList.remove('jump');
+      void btnB.offsetWidth;
+      btnB.classList.add('jump');
     } else {
-      btnB.style.display = 'none'; tipB.textContent = '';
-      show('#sC'); ok();
+      btnB.textContent = '算了，我认输';
+      tipB.textContent = '它不跑了';
+      setTimeout(function(){
+        btnB.style.display = 'none'; tipB.textContent = '';
+        show('#sC'); ok();
+      }, 900);
     }
   });
 
@@ -506,93 +516,125 @@
     w.querySelector('.bar i').addEventListener('click', function(){ w.parentNode && w.parentNode.removeChild(w); popDialogs(); });
   }
 
-  /* ---------- 4 集体充能 ---------- */
-  var energy = 0, energyDone = false;
-  var efill = $('#efill'), enumEl = $('#enum'), tipE = $('#tipE'), btnE = $('#btnE');
+  /* ---------- 4 集体充能 · 全班点名 ---------- */
+  var NAMES = ["张伊涵", "冯蔚然", "赵仁杰", "韩佳怡", "季杰", "帅青青", "郑林风", "胡彬", "王雨晨", "严弘灏", "何瑾妍", "刘伯豪", "黄贤哲", "王雨星", "陈丽娜", "徐凯", "张宇航", "谭昊然", "方秋漩", "赵茁妍", "骆艳霞", "张火敏", "陈吉星", "赵俊杰", "蒋信奇", "张浩然", "郑楠海", "吴梦竹", "吕婕", "王闻杰", "吴皓然", "杨梦瑶", "龚可欣", "何川", "陈晨", "雷子涵", "何豪", "任清岚", "梁君浩", "陈香艺", "李程西", "周嘉熙", "王与靖", "张紫鑫", "陈雨晖", "林诗涵", "骆宇萱", "李娜", "陈茜婷", "李文妍", "万思雨", "吴俊熙", "吴佳琪", "陈浪"];
+  var ebg = $('#ebg'), efill = $('#efill'), enumEl = $('#enum'), tipE = $('#tipE');
+  var btnE = $('#btnE'), nbig = $('#nbig'), ncount = $('#ncount');
+  var nmEls = [], nmLitCount = 0, energy = 0, energyDone = false, chargeStarted = false;
+  var words = ['生日快乐', '12·16', '又帅了', '祝福 +1', '吴伟楠牛', '冲！', '蛋糕呢', '别卷了'];
+
   function spawnPop(text){
     var s = document.createElement('div');
     s.className = 'pop';
     s.textContent = text;
-    s.style.left = (20 + Math.random() * 60) + '%';
-    s.style.top = (40 + Math.random() * 25) + '%';
+    s.style.left = (18 + Math.random() * 64) + '%';
+    s.style.top = (34 + Math.random() * 26) + '%';
     s.style.color = colors[(Math.random() * colors.length) | 0];
     s.style.fontSize = (14 + Math.random() * 16) + 'px';
     document.body.appendChild(s);
-    setTimeout(function(){ s.parentNode && s.parentNode.removeChild(s); }, 1150);
+    setTimeout(function(){ if (s.parentNode) s.parentNode.removeChild(s); }, 1150);
   }
-  function initEnergy(){ energy = 0; energyDone = false; updateEnergy(); btnE.disabled = false; btnE.textContent = '贡献一份祝福'; }
+
   function updateEnergy(){
     var pct = Math.min(100, Math.round(energy));
     efill.style.width = pct + '%';
     enumEl.textContent = pct + ' / 100';
   }
-  var words = ['生日快乐','12·16','又帅了','祝福 +1','吴伟楠牛','冲！','蛋糕呢','别卷了'];
+  function updateCount(){
+    if (ncount) ncount.textContent = '已到 ' + nmLitCount + ' / ' + NAMES.length;
+  }
+
+  function initEnergy(){
+    energy = 0; energyDone = false; chargeStarted = false; nmEls = []; nmLitCount = 0;
+    ebg.innerHTML = '';
+    btnE.disabled = false; btnE.textContent = '贡献一份祝福';
+    tipE.textContent = '每点一下，替一个人把祝福塞进去';
+    nbig.textContent = '高一 16 班';
+    for (var i = 0; i < NAMES.length; i++){
+      var el = document.createElement('div');
+      el.className = 'nm';
+      el.textContent = NAMES[i];
+      el.style.left = (Math.random() * 86 + 4) + '%';
+      el.style.top = (Math.random() * 66 + 16) + '%';
+      el.style.transitionDelay = ((Math.random() * 120) | 0) + 'ms';
+      ebg.appendChild(el);
+      nmEls.push(el);
+    }
+    updateEnergy(); updateCount();
+  }
+
+  function litName(idx){
+    var el = nmEls[idx];
+    if (!el || el.classList.contains('lit')) return;
+    el.classList.add('lit');
+    var W = ebg.clientWidth || window.innerWidth;
+    var H = ebg.clientHeight || window.innerHeight;
+    var a = nmLitCount * 2.39996 + Math.PI;
+    var rx = Math.min(W * .40, 205);
+    var ry = Math.min(H * .31, 220);
+    var cx = W / 2 + Math.cos(a) * rx;
+    var cy = H / 2 + Math.sin(a) * ry;
+    el.style.left = (cx - el.offsetWidth / 2) + 'px';
+    el.style.top = (cy - el.offsetHeight / 2) + 'px';
+    el.style.transitionDelay = '0ms';
+    nmLitCount++;
+    beep(600 + Math.random() * 480, .05, 'square', .05);
+    updateCount();
+  }
+
   btnE.addEventListener('click', function(){
     if (energyDone) return;
     audio();
-    energy += 7 + Math.random() * 9;
+    energy += 9 + Math.random() * 5;
     if (energy > 100) energy = 100;
     updateEnergy();
     beep(500 + Math.random() * 500, .06, 'square', .07);
     buzz(12);
     spawnPop(words[(Math.random() * words.length) | 0]);
+    var target = Math.round(NAMES.length * energy / 100);
+    var guard = 0;
+    while (nmLitCount < target && guard++ < 60){
+      var pool = [], i;
+      for (i = 0; i < nmEls.length; i++){
+        if (!nmEls[i].classList.contains('lit')) pool.push(i);
+      }
+      if (!pool.length) break;
+      litName(pool[(Math.random() * pool.length) | 0]);
+    }
     if (energy >= 100 && !energyDone){
       energyDone = true;
       btnE.textContent = '过载！';
-      tipE.textContent = '祝福电压过载，系统控制不住';
-      setTimeout(function(){
-        boom(180); ok(); buzz([30, 40, 30, 40, 60]);
-        show('#sF'); startQuiz();
-      }, 700);
+      tipE.textContent = '祝福电压过载，全班都到了';
+      setTimeout(finishCharge, 700);
     }
   });
 
-  /* ---------- 5 问答 ---------- */
-  var quiz = [
-    { q:'吴伟楠最擅长的科目是？', a:['上课睡觉','深呼吸','说「等下」','以上都是'], fb:['稳','很稳','非常稳','恭喜，你对他的了解已经超过了老师。'] },
-    { q:'12 月 16 日这天，他最应该做的事是？', a:['继续写作业','被全班祝福','假装若无其事','都行，反正他会笑'], fb:['不许卷了','这才对','他肯定这样','好，那就都安排上。'] },
-    { q:'下面哪句话最像他？', a:['问题不大','马上就写','真的最后一次','都像，他一直在说'], fb:['经典','太经典了','哈哈哈哈','看来大家都懂。'] }
-  ];
-  var qi = 0, qLock = false;
-  var qnum = $('#qnum'), qtext = $('#qtext'), qopts = $('#qopts'), qfb = $('#qfb');
-  function startQuiz(){ qi = 0; renderQ(); }
-  function renderQ(){
-    qLock = false;
-    if (qi >= quiz.length){
-      qnum.textContent = 'RESULT';
-      qtext.textContent = '正确率：1216%';
-      qopts.innerHTML = '';
-      qfb.textContent = '你比系统还懂他。';
-      boom(120); ok();
-      setTimeout(function(){ show('#sG'); toSceneG(); }, 1500);
-      return;
+  function finishCharge(){
+    if (chargeStarted) return;
+    chargeStarted = true;
+    var i;
+    for (i = 0; i < nmEls.length; i++){
+      if (!nmEls[i].classList.contains('lit')) litName(i);
+      nmEls[i].classList.add('pop');
     }
-    var item = quiz[qi];
-    qnum.textContent = '0' + (qi + 1) + ' / 0' + quiz.length;
-    qtext.textContent = item.q;
-    qfb.textContent = '';
-    qopts.innerHTML = '';
-    for (var i = 0; i < item.a.length; i++){
-      (function(idx){
-        var b = document.createElement('button');
-        b.className = 'qopt';
-        b.textContent = item.a[idx];
-        b.addEventListener('click', function(){
-          if (qLock) return;
-          qLock = true;
-          b.classList.add('ok');
-          qfb.textContent = item.fb[idx];
-          beep(idx === 3 ? 880 : 620, .08, 'square', .1);
-          buzz(15);
-          qi++;
-          setTimeout(renderQ, 950);
-        });
-        qopts.appendChild(b);
-      })(i);
-    }
+    nbig.textContent = '高一 16 班 全员到齐';
+    boom(220); ok(); buzz([30, 50, 30, 50, 80]);
+    beep(523, .12, 'triangle', .1); beep(659, .12, 'triangle', .1, .14);
+    beep(784, .12, 'triangle', .1, .28); beep(1046, .2, 'triangle', .1, .42);
+    setTimeout(function(){
+      for (var j = 0; j < nmEls.length; j++){
+        nmEls[j].style.left = (Math.random() * 86 + 4) + '%';
+        nmEls[j].style.top = (Math.random() * 78 + 10) + '%';
+        nmEls[j].style.opacity = '.25';
+      }
+    }, 500);
+    setTimeout(function(){
+      show('#sS');
+      startSpectacle();
+    }, 1500);
   }
 
-  /* ---------- 6 霓虹 ---------- */
+/* ---------- 6 霓虹 ---------- */
   var fly = $('#fly'), flyTimer = null;
   function toSceneG(){
     ok(); boom(130);
@@ -620,10 +662,6 @@
   });
   $('#btnS').addEventListener('click', function(){
     stopSpectacle();
-    show('#sN');
-    startNames();
-  });
-  $('#btnN').addEventListener('click', function(){
     show('#sH');
     setTimeout(melody, 260);
   });
@@ -778,122 +816,6 @@
     var box = $('#rain'); if (box) box.innerHTML = '';
   }
 
-  /* ---------- 6.8 班级点名 · 祝福星图 ---------- */
-  var NAMES = ["张伊涵", "冯蔚然", "赵仁杰", "韩佳怡", "季杰", "帅青青", "郑林风", "胡彬", "王雨晨", "严弘灏", "何瑾妍", "刘伯豪", "黄贤哲", "王雨星", "陈丽娜", "徐凯", "张宇航", "谭昊然", "方秋漩", "赵茁妍", "骆艳霞", "张火敏", "陈吉星", "赵俊杰", "蒋信奇", "张浩然", "郑楠海", "吴梦竹", "吕婕", "王闻杰", "吴皓然", "杨梦瑶", "龚可欣", "何川", "陈晨", "雷子涵", "何豪", "任清岚", "梁君浩", "陈香艺", "李程西", "周嘉熙", "王与靖", "张紫鑫", "陈雨晖", "林诗涵", "骆宇萱", "李娜", "陈茜婷", "李文妍", "万思雨", "吴俊熙", "吴佳琪", "陈浪"];
-  var web = $('#web'), nameNodes = [], litSet = {}, litCount = 0, ringDone = false, tapCount = {}, autoTimer = null;
-  var ncount = $('#ncount'), ncenter = $('#ncenter'), btnAll = $('#btnAll'), btnN = $('#btnN');
-
-  function popBless(text, x, y){
-    var el = document.createElement('div');
-    el.className = 'blessPop';
-    el.textContent = text;
-    el.style.left = Math.max(6, Math.min(window.innerWidth - 170, x)) + 'px';
-    el.style.top = y + 'px';
-    document.body.appendChild(el);
-    setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 1600);
-  }
-
-  function toast(msg){
-    var el = document.createElement('div');
-    el.className = 'toast';
-    el.textContent = msg;
-    document.body.appendChild(el);
-    setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 2200);
-  }
-
-  function updateCount(){ ncount.textContent = '已到 ' + litCount + ' / ' + NAMES.length; }
-
-  function initNames(){
-    web.innerHTML = ''; nameNodes = []; litSet = {}; litCount = 0; ringDone = false; tapCount = {};
-    clearInterval(autoTimer);
-    btnN.classList.add('hidden');
-    btnAll.classList.remove('hidden'); btnAll.disabled = false; btnAll.textContent = '替我全点完';
-    ncenter.classList.remove('done');
-    $('#nbig').textContent = '高一 16 班';
-    var n = NAMES.length;
-    var W = web.clientWidth || window.innerWidth;
-    var H = web.clientHeight || window.innerHeight;
-    var cols = Math.min(9, Math.max(6, Math.ceil(Math.sqrt(n * 1.8))));
-    var rows = Math.ceil(n / cols);
-    for (var i = 0; i < n; i++){
-      var el = document.createElement('div');
-      el.className = 'name';
-      el.textContent = NAMES[i];
-      el.setAttribute('data-i', i);
-      var c = i % cols, r = Math.floor(i / cols);
-      var xp = (c + .5) / cols * W + (Math.random() - .5) * W * .03;
-      var yp = H * .14 + (r + .5) / rows * H * .62 + (Math.random() - .5) * H * .03;
-      el.style.left = xp + 'px';
-      el.style.top = yp + 'px';
-      el.addEventListener('click', function(){ light(this); });
-      web.appendChild(el);
-      nameNodes.push(el);
-    }
-    updateCount();
-  }
-
-  function light(el){
-    var i = el.getAttribute('data-i');
-    if (litSet[i]){
-      tapCount[i] = (tapCount[i] || 0) + 1;
-      if (tapCount[i] === 5) toast(NAMES[i] + '：别点了，他已经在祝福里了');
-      return;
-    }
-    litSet[i] = 1; litCount++;
-    el.classList.add('lit');
-    beep(620 + Math.random() * 500, .07, 'square', .07);
-    buzz(10);
-    var rect = el.getBoundingClientRect();
-    popBless(NAMES[i] + ' 祝吴伟楠生日快乐', rect.left, rect.top - 6);
-    updateCount();
-    if (litCount === NAMES.length) finishRing();
-  }
-
-  function finishRing(){
-    if (ringDone) return;
-    ringDone = true;
-    clearInterval(autoTimer);
-    var W = web.clientWidth || window.innerWidth;
-    var H = web.clientHeight || window.innerHeight;
-    var n = NAMES.length;
-    var innerN = Math.min(18, Math.floor(n / 2));
-    for (var i = 0; i < n; i++){
-      var el = nameNodes[i];
-      var isInner = i < innerN;
-      var rr = isInner ? Math.min(W * .21, 92) : Math.min(W * .42, 178);
-      var idx = isInner ? i : i - innerN;
-      var tot = isInner ? innerN : n - innerN;
-      var a = idx / tot * Math.PI * 2 - Math.PI / 2 + (isInner ? Math.PI / tot : 0);
-      el.style.left = (W / 2 + Math.cos(a) * rr - el.offsetWidth / 2) + 'px';
-      el.style.top = (H / 2 + Math.sin(a) * rr * .92 - el.offsetHeight / 2) + 'px';
-      el.style.transitionDelay = (i * 16) + 'ms';
-      el.classList.add('lit');
-    }
-    $('#nbig').textContent = '高一 16 班 全员到齐';
-    ncenter.classList.add('done');
-    boom(200); ok(); buzz([30, 50, 30, 50, 80]);
-    beep(523, .12, 'triangle', .1); beep(659, .12, 'triangle', .1, .14);
-    beep(784, .12, 'triangle', .1, .28); beep(1046, .2, 'triangle', .1, .42);
-    btnAll.classList.add('hidden');
-    btnN.classList.remove('hidden');
-  }
-
-  btnAll.addEventListener('click', function(){
-    if (ringDone) return;
-    btnAll.disabled = true;
-    btnAll.textContent = '正在替你点……';
-    var i = 0;
-    clearInterval(autoTimer);
-    autoTimer = setInterval(function(){
-      while (i < NAMES.length && litSet[i]) i++;
-      if (i >= NAMES.length){ clearInterval(autoTimer); return; }
-      light(nameNodes[i]);
-      i++;
-    }, 130);
-  });
-
-  function startNames(){ initNames(); }
-
   /* ---------- 7 蛋糕 ---------- */
   var blown = false, flame = $('#flame'), card = $('#card'), again = $('#again'), share = $('#share'), hint = $('#hint');
   function blow(){
@@ -941,7 +863,7 @@
     wins.innerHTML = ''; di = 0; tries = 0; whoChosen = false;
     btnB.style.display = ''; btnB.style.transform = 'none';
     tipB.textContent = '先点一下，声音才敢出来';
-    tipC.textContent = ''; qopts.innerHTML = '';
+    tipC.textContent = '';
     stopSpectacle();
     show('#sA');
     startLoader();

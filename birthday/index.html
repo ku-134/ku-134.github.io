@@ -165,6 +165,33 @@
     animation:marq 22s linear infinite}
   @keyframes marq{to{transform:translateX(-50%)}}
   #btnS{position:absolute;bottom:24px;z-index:4;padding:12px 24px;font-size:14px}
+  /* ---------- 6.8 班级点名 · 祝福星图 ---------- */
+  #sN{overflow:hidden}
+  #web{position:absolute;inset:0;z-index:1}
+  .name{
+    position:absolute;font-size:11px;line-height:1;color:rgba(126,247,160,.5);
+    white-space:nowrap;padding:3px 2px;cursor:pointer;user-select:none;
+    transition:left .9s cubic-bezier(.2,.72,.2,1),top .9s cubic-bezier(.2,.72,.2,1),
+      color .35s,text-shadow .35s,font-size .35s;
+  }
+  .name.lit{color:#fff;font-size:12px;text-shadow:0 0 8px #35ff8b,0 0 18px #ff2f92}
+  .blessPop{
+    position:fixed;pointer-events:none;font-size:12px;color:#ffd166;white-space:nowrap;z-index:25;
+    text-shadow:0 0 10px rgba(255,209,102,.6);animation:up 1.5s ease-out forwards;
+  }
+  .ncenter{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);
+    text-align:center;pointer-events:none;z-index:2;opacity:.85}
+  .ncenter.done{opacity:1}
+  .nbig{font-size:clamp(20px,6vw,30px);font-weight:900;color:#fff;
+    text-shadow:0 0 14px #35ff8b,0 0 30px #ff2f92}
+  .nsmall{margin-top:6px;font-size:12px;color:#9dcfb0;font-family:ui-monospace,monospace;letter-spacing:.08em}
+  #btnAll{position:absolute;bottom:84px;z-index:4;font-size:14px;padding:12px 22px}
+  #btnN{position:absolute;bottom:24px;z-index:4;font-size:14px;padding:12px 22px}
+  .toast{
+    position:fixed;left:50%;bottom:150px;transform:translateX(-50%);
+    background:rgba(5,7,10,.85);border:1px solid rgba(126,247,160,.4);border-radius:10px;
+    padding:8px 14px;font-size:12px;color:#c9ffdd;z-index:30;animation:in .25s forwards;opacity:0;
+  }
   .hidden{display:none!important}
 </style>
 </head>
@@ -253,7 +280,18 @@
   <div id="rain"></div>
   <div class="glitch" id="glitch" data-text="HAPPY BIRTHDAY">HAPPY BIRTHDAY</div>
   <div class="marquee"><div class="mline" id="mline"></div></div>
-  <button id="btnS">够了吗，去看蛋糕</button>
+  <button id="btnS">下一站：全班点名</button>
+</section>
+
+<!-- 6.8 班级点名 -->
+<section class="scene" id="sN">
+  <div id="web"></div>
+  <div class="ncenter" id="ncenter">
+    <div class="nbig" id="nbig">高一 16 班</div>
+    <div class="nsmall" id="ncount">已到 0 / 0</div>
+  </div>
+  <button id="btnAll">替我全点完</button>
+  <button id="btnN" class="hidden">去看蛋糕</button>
 </section>
 
 <!-- 7 蛋糕 -->
@@ -582,6 +620,10 @@
   });
   $('#btnS').addEventListener('click', function(){
     stopSpectacle();
+    show('#sN');
+    startNames();
+  });
+  $('#btnN').addEventListener('click', function(){
     show('#sH');
     setTimeout(melody, 260);
   });
@@ -735,6 +777,122 @@
     try{ bctx.clearRect(0, 0, bW, bH); }catch(e){}
     var box = $('#rain'); if (box) box.innerHTML = '';
   }
+
+  /* ---------- 6.8 班级点名 · 祝福星图 ---------- */
+  var NAMES = ["张伊涵", "冯蔚然", "赵仁杰", "韩佳怡", "季杰", "帅青青", "郑林风", "胡彬", "王雨晨", "严弘灏", "何瑾妍", "刘伯豪", "黄贤哲", "王雨星", "陈丽娜", "徐凯", "张宇航", "谭昊然", "方秋漩", "赵茁妍", "骆艳霞", "张火敏", "陈吉星", "赵俊杰", "蒋信奇", "张浩然", "郑楠海", "吴梦竹", "吕婕", "王闻杰", "吴皓然", "杨梦瑶", "龚可欣", "何川", "陈晨", "雷子涵", "何豪", "任清岚", "梁君浩", "陈香艺", "李程西", "周嘉熙", "王与靖", "张紫鑫", "陈雨晖", "林诗涵", "骆宇萱", "李娜", "陈茜婷", "李文妍", "万思雨", "吴俊熙", "吴佳琪", "陈浪"];
+  var web = $('#web'), nameNodes = [], litSet = {}, litCount = 0, ringDone = false, tapCount = {}, autoTimer = null;
+  var ncount = $('#ncount'), ncenter = $('#ncenter'), btnAll = $('#btnAll'), btnN = $('#btnN');
+
+  function popBless(text, x, y){
+    var el = document.createElement('div');
+    el.className = 'blessPop';
+    el.textContent = text;
+    el.style.left = Math.max(6, Math.min(window.innerWidth - 170, x)) + 'px';
+    el.style.top = y + 'px';
+    document.body.appendChild(el);
+    setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 1600);
+  }
+
+  function toast(msg){
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 2200);
+  }
+
+  function updateCount(){ ncount.textContent = '已到 ' + litCount + ' / ' + NAMES.length; }
+
+  function initNames(){
+    web.innerHTML = ''; nameNodes = []; litSet = {}; litCount = 0; ringDone = false; tapCount = {};
+    clearInterval(autoTimer);
+    btnN.classList.add('hidden');
+    btnAll.classList.remove('hidden'); btnAll.disabled = false; btnAll.textContent = '替我全点完';
+    ncenter.classList.remove('done');
+    $('#nbig').textContent = '高一 16 班';
+    var n = NAMES.length;
+    var W = web.clientWidth || window.innerWidth;
+    var H = web.clientHeight || window.innerHeight;
+    var cols = Math.min(9, Math.max(6, Math.ceil(Math.sqrt(n * 1.8))));
+    var rows = Math.ceil(n / cols);
+    for (var i = 0; i < n; i++){
+      var el = document.createElement('div');
+      el.className = 'name';
+      el.textContent = NAMES[i];
+      el.setAttribute('data-i', i);
+      var c = i % cols, r = Math.floor(i / cols);
+      var xp = (c + .5) / cols * W + (Math.random() - .5) * W * .03;
+      var yp = H * .14 + (r + .5) / rows * H * .62 + (Math.random() - .5) * H * .03;
+      el.style.left = xp + 'px';
+      el.style.top = yp + 'px';
+      el.addEventListener('click', function(){ light(this); });
+      web.appendChild(el);
+      nameNodes.push(el);
+    }
+    updateCount();
+  }
+
+  function light(el){
+    var i = el.getAttribute('data-i');
+    if (litSet[i]){
+      tapCount[i] = (tapCount[i] || 0) + 1;
+      if (tapCount[i] === 5) toast(NAMES[i] + '：别点了，他已经在祝福里了');
+      return;
+    }
+    litSet[i] = 1; litCount++;
+    el.classList.add('lit');
+    beep(620 + Math.random() * 500, .07, 'square', .07);
+    buzz(10);
+    var rect = el.getBoundingClientRect();
+    popBless(NAMES[i] + ' 祝吴伟楠生日快乐', rect.left, rect.top - 6);
+    updateCount();
+    if (litCount === NAMES.length) finishRing();
+  }
+
+  function finishRing(){
+    if (ringDone) return;
+    ringDone = true;
+    clearInterval(autoTimer);
+    var W = web.clientWidth || window.innerWidth;
+    var H = web.clientHeight || window.innerHeight;
+    var n = NAMES.length;
+    var innerN = Math.min(18, Math.floor(n / 2));
+    for (var i = 0; i < n; i++){
+      var el = nameNodes[i];
+      var isInner = i < innerN;
+      var rr = isInner ? Math.min(W * .21, 92) : Math.min(W * .42, 178);
+      var idx = isInner ? i : i - innerN;
+      var tot = isInner ? innerN : n - innerN;
+      var a = idx / tot * Math.PI * 2 - Math.PI / 2 + (isInner ? Math.PI / tot : 0);
+      el.style.left = (W / 2 + Math.cos(a) * rr - el.offsetWidth / 2) + 'px';
+      el.style.top = (H / 2 + Math.sin(a) * rr * .92 - el.offsetHeight / 2) + 'px';
+      el.style.transitionDelay = (i * 16) + 'ms';
+      el.classList.add('lit');
+    }
+    $('#nbig').textContent = '高一 16 班 全员到齐';
+    ncenter.classList.add('done');
+    boom(200); ok(); buzz([30, 50, 30, 50, 80]);
+    beep(523, .12, 'triangle', .1); beep(659, .12, 'triangle', .1, .14);
+    beep(784, .12, 'triangle', .1, .28); beep(1046, .2, 'triangle', .1, .42);
+    btnAll.classList.add('hidden');
+    btnN.classList.remove('hidden');
+  }
+
+  btnAll.addEventListener('click', function(){
+    if (ringDone) return;
+    btnAll.disabled = true;
+    btnAll.textContent = '正在替你点……';
+    var i = 0;
+    clearInterval(autoTimer);
+    autoTimer = setInterval(function(){
+      while (i < NAMES.length && litSet[i]) i++;
+      if (i >= NAMES.length){ clearInterval(autoTimer); return; }
+      light(nameNodes[i]);
+      i++;
+    }, 130);
+  });
+
+  function startNames(){ initNames(); }
 
   /* ---------- 7 蛋糕 ---------- */
   var blown = false, flame = $('#flame'), card = $('#card'), again = $('#again'), share = $('#share'), hint = $('#hint');

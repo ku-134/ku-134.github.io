@@ -244,6 +244,18 @@
             return chapters;
         }
 
+        // 判断章节是否有正文：只有标题、没有内容的空壳章返回 false
+        function chapterHasBody(c) {
+            for (var l = c.bodyStart; l < c.bodyEnd; l++) {
+                var ln = state.lines[l] || '';
+                if (!ln.trim()) continue;
+                if (optDedupe.checked && l < c.bodyStart + 3 && TITLE_RE.test(ln)) continue;
+                if (!cleanLine(ln).trim()) continue;
+                return true;
+            }
+            return false;
+        }
+
         function loadFile(file) {
             if (!file) return;
             state.name = cleanBaseName(file.name);
@@ -364,6 +376,23 @@
             var groups = buildGroups();
             if (!groups.length) { alert('这个区间里没有找到章节，检查一下章号吧。'); return; }
 
+            // 跳过只有章标题、没有正文的空壳章
+            var skipped = [];
+            var keptGroups = [];
+            for (var gi = 0; gi < groups.length; gi++) {
+                var kept = [];
+                for (var ci = 0; ci < groups[gi].length; ci++) {
+                    if (chapterHasBody(groups[gi][ci])) kept.push(groups[gi][ci]);
+                    else skipped.push(groups[gi][ci]);
+                }
+                if (kept.length) keptGroups.push(kept);
+            }
+            if (!keptGroups.length) {
+                alert('选中的 ' + skipped.length + ' 章都只有标题没有正文，没有可拆分的内容。');
+                return;
+            }
+            groups = keptGroups;
+
             outList.innerHTML = '';
             var results = [];
             for (var i = 0; i < groups.length; i++) {
@@ -410,6 +439,12 @@
                 zipRow.appendChild(zl);
                 zipRow.appendChild(zb);
                 outList.insertBefore(zipRow, outList.firstChild);
+            }
+
+            if (skipped.length) {
+                var names = skipped.slice(0, 8).map(function (c) { return '· ' + c.title; });
+                if (skipped.length > 8) names.push('……还有 ' + (skipped.length - 8) + ' 章');
+                alert('有 ' + skipped.length + ' 章只有标题、没有正文，已跳过：\n' + names.join('\n'));
             }
         }
 
@@ -492,6 +527,7 @@
                 buildChapters: buildChapters,
                 cleanBaseName: cleanBaseName,
                 chapterNumber: chapterNumber,
+                chapterHasBody: chapterHasBody,
                 renderGroup: renderGroup,
                 makeZip: makeZip,
                 setState: function (name, lines) {
